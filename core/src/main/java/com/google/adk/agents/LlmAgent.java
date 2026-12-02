@@ -61,6 +61,7 @@ import com.google.adk.sessions.Session;
 import com.google.adk.sessions.StateSchemaException;
 import com.google.adk.tools.BaseTool;
 import com.google.adk.tools.BaseToolset;
+import com.google.adk.workflow.NodeConfig;
 import com.google.adk.workflow.NodeExecutionState;
 import com.google.adk.workflow.NodeInfo;
 import com.google.adk.workflow.RunNodeConfig;
@@ -143,6 +144,7 @@ public class LlmAgent extends BaseAgent {
   private final Optional<String> outputKey;
   private final Optional<BaseCodeExecutor> codeExecutor;
   private final Optional<AgentMode> mode;
+  private final NodeConfig nodeConfig;
 
   private volatile Model resolvedModel;
   private final BaseLlmFlow llmFlow;
@@ -198,6 +200,7 @@ public class LlmAgent extends BaseAgent {
     this.toolsets = extractToolsets(this.toolsUnion);
     this.codeExecutor = Optional.ofNullable(builder.codeExecutor);
     this.mode = Optional.ofNullable(builder.mode);
+    this.nodeConfig = requireNonNullElse(builder.nodeConfig, NodeConfig.builder().build());
 
     this.llmFlow = determineLlmFlow();
 
@@ -243,6 +246,7 @@ public class LlmAgent extends BaseAgent {
     private String outputKey;
     private BaseCodeExecutor codeExecutor;
     private AgentMode mode;
+    private NodeConfig nodeConfig;
 
     @CanIgnoreReturnValue
     public Builder model(String model) {
@@ -628,6 +632,18 @@ public class LlmAgent extends BaseAgent {
     @Experimental
     public Builder mode(AgentMode mode) {
       this.mode = mode;
+      return this;
+    }
+
+    /**
+     * Sets the retry policy and per-attempt timeout this agent uses when it runs as a workflow
+     * node. This config has no effect when the agent does not run as a node, such as under {@link
+     * com.google.adk.apps.App.Builder#rootAgent} or in a live run.
+     */
+    @CanIgnoreReturnValue
+    @Experimental
+    public Builder nodeConfig(NodeConfig nodeConfig) {
+      this.nodeConfig = nodeConfig;
       return this;
     }
 
@@ -2062,6 +2078,12 @@ public class LlmAgent extends BaseAgent {
   @Override
   public Optional<Schema> outputSchema() {
     return outputSchema;
+  }
+
+  /** Returns the retry policy and per-attempt timeout this agent uses as a workflow node. */
+  @Override
+  public NodeConfig config() {
+    return nodeConfig;
   }
 
   /**
